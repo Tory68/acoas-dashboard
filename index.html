@@ -846,13 +846,47 @@
     }
 
     function exportCSV() {
-      const list = getFilteredSkus();
-      const hdr = ['所属板块','店铺','一级类目','运营人员','SKU','品名','状态','销量','销售额','净销售额','促销折扣','广告花费','ACOS(%)','ACoAS(%)','推广费占比(含折扣)(%)','订单毛利','退货率(%)'];
-      const rows = list.map(x => [x.dept, x.store, x.cat, x.owner, x.sku, `"${(x.name||'').replace(/"/g,'""')}"`, x.status, x.qty, x.sales, x.net, x.promo, x.ad, x.acos, x.acoas, x.adPromoPct, x.ordProfit, x.retRate].join(','));
-      const blob = new Blob(['\uFEFF' + hdr.join(',') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const esc = v => {
+        const s = String(v ?? '');
+        return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+      const pct = v => (v >= 990 ? '零出单' : `${Number(v).toFixed(1)}%`);
+      const num = v => Number(v || 0).toFixed(2);
+      const stCN = { danger: '高危', warn: '关注', star: '标杆', normal: '正常' };
+      const scopeLabel = deptScope === 'ALL' ? '全部板块' : deptScope;
+
+      let lines = [];
+      let tabLabel = '';
+
+      if (currentTab === 'dept') {
+        tabLabel = '板块与店铺';
+        const ds = deptScope === 'ALL' ? DATA.depts : DATA.depts.filter(d => d.name === deptScope);
+        lines.push(['业务板块','活跃店铺','活跃SKU','销量','销售额($)','净销售额($)','促销折扣($)','广告花费($)','ACOS','ACoAS','推广费占比(含折扣)','订单毛利($)','毛利率','退货率'].map(esc).join(','));
+        ds.forEach(d => lines.push([d.name, d.stores, d.skus, d.qty, num(d.sales), num(d.net), num(d.promo), num(d.ad), pct(d.acos), pct(d.acoas), pct(d.adPromoPct), num(d.ordProfit), pct(d.ordMargin), pct(d.retRate)].map(esc).join(',')));
+        lines.push('');
+        lines.push(['所属板块','店铺名称','销量','销售额($)','净销售额($)','促销折扣($)','广告花费($)','ACOS','ACoAS','推广费占比(含折扣)','订单毛利($)','退货率','环比'].map(esc).join(','));
+        DATA.stores.filter(inScope).forEach(s => lines.push([s.dept, s.name, s.qty, num(s.sales), num(s.net), num(s.promo), num(s.ad), pct(s.acos), pct(s.acoas), pct(s.adPromoPct), num(s.ordProfit), pct(s.retRate), `${s.mom > 0 ? '+' : ''}${s.mom.toFixed(1)}%`].map(esc).join(',')));
+      } else if (currentTab === 'cat') {
+        tabLabel = '板块内类目';
+        const list = DATA.categories.filter(inScope).sort((a, b) => b.sales - a.sales);
+        lines.push(['所属板块','一级类目','活跃SKU','销售额($)','净销售额($)','广告花费($)','促销折扣($)','ACOS','ACoAS','推广费占比(含折扣)','订单毛利($)','毛利率'].map(esc).join(','));
+        list.forEach(c => lines.push([c.dept, c.name, c.cnt, num(c.sales), num(c.net), num(c.ad), num(c.promo), pct(c.acos), pct(c.acoas), pct(c.adPromoPct), num(c.ordProfit), pct(c.ordMargin)].map(esc).join(',')));
+      } else if (currentTab === 'owner') {
+        tabLabel = '运营人员';
+        const list = DATA.owners.filter(inScope).sort((a, b) => b.sales - a.sales);
+        lines.push(['所属板块','运营人员','活跃SKU','销售额($)','净销售额($)','广告花费($)','促销折扣($)','ACOS','ACoAS','推广费占比(含折扣)','订单毛利($)','毛利率'].map(esc).join(','));
+        list.forEach(o => lines.push([o.dept, o.name, o.cnt, num(o.sales), num(o.net), num(o.ad), num(o.promo), pct(o.acos), pct(o.acoas), pct(o.adPromoPct), num(o.ordProfit), pct(o.ordMargin)].map(esc).join(',')));
+      } else {
+        tabLabel = 'SKU明细';
+        const list = getFilteredSkus();
+        lines.push(['状态','所属板块','店铺','一级类目','运营人员','SKU','品名','销量','销售额($)','净销售额($)','促销折扣($)','广告花费($)','ACOS','ACoAS','推广费占比(含折扣)','订单毛利($)','退货率'].map(esc).join(','));
+        list.forEach(x => lines.push([stCN[x.status] || '正常', x.dept, x.store, x.cat, x.owner, x.sku, x.name, x.qty, num(x.sales), num(x.net), num(x.promo), num(x.ad), pct(x.acos), pct(x.acoas), pct(x.adPromoPct), num(x.ordProfit), pct(x.retRate)].map(esc).join(',')));
+      }
+
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `ACoAS_${deptScope}_${DATA.id}.csv`;
+      a.download = `推广费_${tabLabel}_${scopeLabel}_${DATA.id}.csv`;
       a.click();
     }
 
