@@ -242,7 +242,7 @@
         </div>
 
         <button class="btn btn-primary" onclick="copyBrief()"><span id="copyBriefText">复制同步简报</span></button>
-        <button class="btn" onclick="exportCSV()">导出 CSV</button>
+        <button class="btn" onclick="exportExcel()">导出 Excel</button>
         <button class="btn" onclick="toggleTheme()" title="切换浅色/深色">🌓</button>
         <button class="btn" onclick="lockDashboard()" title="锁定看板">🔒 锁定</button>
       </div>
@@ -845,48 +845,109 @@
       });
     }
 
-    function exportCSV() {
-      const esc = v => {
-        const s = String(v ?? '');
-        return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-      };
+    function exportExcel() {
+      const escH = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
       const pct = v => (v >= 990 ? '零出单' : `${Number(v).toFixed(1)}%`);
       const num = v => Number(v || 0).toFixed(2);
-      const stCN = { danger: '高危', warn: '关注', star: '标杆', normal: '正常' };
+      const stCN = { danger: '🔴 高危', warn: '🟠 关注', star: '🟢 标杆', normal: '正常' };
       const scopeLabel = deptScope === 'ALL' ? '全部板块' : deptScope;
 
-      let lines = [];
+      const sRed = 'background:#FEE2E2;color:#B91C1C;font-weight:bold;';
+      const sAmber = 'background:#FEF3C7;color:#B45309;font-weight:bold;';
+      const sGreen = 'background:#DCFCE7;color:#15803D;font-weight:bold;';
+      const sGreenTxt = 'color:#15803D;font-weight:bold;';
+      const sRedTxt = 'color:#B91C1C;font-weight:bold;';
+      const sText = 'mso-number-format:"\\@";';
+      const sNum = 'mso-number-format:"0.00";text-align:right;';
+      const sInt = 'mso-number-format:"0";text-align:right;';
+
+      const acoasStyle = v => (v >= 990 || v >= threshold) ? sRed : (v >= threshold * 0.75 ? sAmber : sGreen);
+      const adpStyle = v => (v >= 990 || v >= threshold + 3) ? sRed : '';
+      const profStyle = v => (v < 0 ? sRed : (v > 0 ? sGreenTxt : ''));
+      const retStyle = v => (v >= 15 ? sRedTxt : '');
+      const stStyle = st => st === 'danger' ? sRed : (st === 'warn' ? sAmber : (st === 'star' ? sGreen : 'color:#64748B;'));
+
+      const thRow = cols => '<tr>' + cols.map(c => `<th style="background:#1E3A8A;color:#FFFFFF;font-weight:bold;padding:8px 10px;border:1px solid #CBD5E1;white-space:nowrap;">${escH(c)}</th>`).join('') + '</tr>';
+      const td = (val, style = '') => `<td style="padding:6px 10px;border:1px solid #CBD5E1;white-space:nowrap;${style}">${escH(val)}</td>`;
+
       let tabLabel = '';
+      let bodyHtml = '';
 
       if (currentTab === 'dept') {
         tabLabel = '板块与店铺';
         const ds = deptScope === 'ALL' ? DATA.depts : DATA.depts.filter(d => d.name === deptScope);
-        lines.push(['业务板块','活跃店铺','活跃SKU','销量','销售额($)','净销售额($)','促销折扣($)','广告花费($)','ACOS','ACoAS','推广费占比(含折扣)','订单毛利($)','毛利率','退货率'].map(esc).join(','));
-        ds.forEach(d => lines.push([d.name, d.stores, d.skus, d.qty, num(d.sales), num(d.net), num(d.promo), num(d.ad), pct(d.acos), pct(d.acoas), pct(d.adPromoPct), num(d.ordProfit), pct(d.ordMargin), pct(d.retRate)].map(esc).join(',')));
-        lines.push('');
-        lines.push(['所属板块','店铺名称','销量','销售额($)','净销售额($)','促销折扣($)','广告花费($)','ACOS','ACoAS','推广费占比(含折扣)','订单毛利($)','退货率','环比'].map(esc).join(','));
-        DATA.stores.filter(inScope).forEach(s => lines.push([s.dept, s.name, s.qty, num(s.sales), num(s.net), num(s.promo), num(s.ad), pct(s.acos), pct(s.acoas), pct(s.adPromoPct), num(s.ordProfit), pct(s.retRate), `${s.mom > 0 ? '+' : ''}${s.mom.toFixed(1)}%`].map(esc).join(',')));
+        bodyHtml += `<table>${thRow(['业务板块','活跃店铺','活跃SKU','销量','销售额($)','净销售额($)','促销折扣($)','广告花费($)','ACOS','ACoAS','推广费占比(含折扣)','订单毛利($)','毛利率','退货率'])}`;
+        ds.forEach(d => {
+          bodyHtml += '<tr>' +
+            td(d.name, 'font-weight:bold;') + td(d.stores, sInt) + td(d.skus, sInt) + td(d.qty, sInt) +
+            td(num(d.sales), sNum) + td(num(d.net), sNum) + td(num(d.promo), sNum) + td(num(d.ad), sNum) +
+            td(pct(d.acos), 'text-align:right;') + td(pct(d.acoas), 'text-align:right;' + acoasStyle(d.acoas)) +
+            td(pct(d.adPromoPct), 'text-align:right;' + adpStyle(d.adPromoPct)) +
+            td(num(d.ordProfit), sNum + profStyle(d.ordProfit)) + td(pct(d.ordMargin), 'text-align:right;' + profStyle(d.ordMargin)) +
+            td(pct(d.retRate), 'text-align:right;' + retStyle(d.retRate)) + '</tr>';
+        });
+        bodyHtml += '<tr><td colspan="14" style="height:12px;border:none;"></td></tr>';
+        bodyHtml += thRow(['所属板块','店铺名称','销量','销售额($)','净销售额($)','促销折扣($)','广告花费($)','ACOS','ACoAS','推广费占比(含折扣)','订单毛利($)','退货率','环比','']);
+        DATA.stores.filter(inScope).forEach(s => {
+          bodyHtml += '<tr>' +
+            td(s.dept) + td(s.name, 'font-weight:bold;') + td(s.qty, sInt) +
+            td(num(s.sales), sNum) + td(num(s.net), sNum) + td(num(s.promo), sNum) + td(num(s.ad), sNum) +
+            td(pct(s.acos), 'text-align:right;') + td(pct(s.acoas), 'text-align:right;' + acoasStyle(s.acoas)) +
+            td(pct(s.adPromoPct), 'text-align:right;' + adpStyle(s.adPromoPct)) +
+            td(num(s.ordProfit), sNum + profStyle(s.ordProfit)) + td(pct(s.retRate), 'text-align:right;' + retStyle(s.retRate)) +
+            td(`${s.mom > 0 ? '+' : ''}${s.mom.toFixed(1)}%`, 'text-align:right;' + (s.mom >= 0 ? sGreenTxt : '')) + td('') + '</tr>';
+        });
+        bodyHtml += '</table>';
       } else if (currentTab === 'cat') {
         tabLabel = '板块内类目';
         const list = DATA.categories.filter(inScope).sort((a, b) => b.sales - a.sales);
-        lines.push(['所属板块','一级类目','活跃SKU','销售额($)','净销售额($)','广告花费($)','促销折扣($)','ACOS','ACoAS','推广费占比(含折扣)','订单毛利($)','毛利率'].map(esc).join(','));
-        list.forEach(c => lines.push([c.dept, c.name, c.cnt, num(c.sales), num(c.net), num(c.ad), num(c.promo), pct(c.acos), pct(c.acoas), pct(c.adPromoPct), num(c.ordProfit), pct(c.ordMargin)].map(esc).join(',')));
+        bodyHtml += `<table>${thRow(['所属板块','一级类目','活跃SKU','销售额($)','净销售额($)','广告花费($)','促销折扣($)','ACOS','ACoAS','推广费占比(含折扣)','订单毛利($)','毛利率'])}`;
+        list.forEach(c => {
+          bodyHtml += '<tr>' +
+            td(c.dept) + td(c.name, 'font-weight:bold;') + td(c.cnt, sInt) +
+            td(num(c.sales), sNum) + td(num(c.net), sNum) + td(num(c.ad), sNum) + td(num(c.promo), sNum) +
+            td(pct(c.acos), 'text-align:right;') + td(pct(c.acoas), 'text-align:right;' + acoasStyle(c.acoas)) +
+            td(pct(c.adPromoPct), 'text-align:right;' + adpStyle(c.adPromoPct)) +
+            td(num(c.ordProfit), sNum + profStyle(c.ordProfit)) + td(pct(c.ordMargin), 'text-align:right;' + profStyle(c.ordMargin)) + '</tr>';
+        });
+        bodyHtml += '</table>';
       } else if (currentTab === 'owner') {
         tabLabel = '运营人员';
         const list = DATA.owners.filter(inScope).sort((a, b) => b.sales - a.sales);
-        lines.push(['所属板块','运营人员','活跃SKU','销售额($)','净销售额($)','广告花费($)','促销折扣($)','ACOS','ACoAS','推广费占比(含折扣)','订单毛利($)','毛利率'].map(esc).join(','));
-        list.forEach(o => lines.push([o.dept, o.name, o.cnt, num(o.sales), num(o.net), num(o.ad), num(o.promo), pct(o.acos), pct(o.acoas), pct(o.adPromoPct), num(o.ordProfit), pct(o.ordMargin)].map(esc).join(',')));
+        bodyHtml += `<table>${thRow(['所属板块','运营人员','活跃SKU','销售额($)','净销售额($)','广告花费($)','促销折扣($)','ACOS','ACoAS','推广费占比(含折扣)','订单毛利($)','毛利率'])}`;
+        list.forEach(o => {
+          bodyHtml += '<tr>' +
+            td(o.dept) + td(o.name, 'font-weight:bold;') + td(o.cnt, sInt) +
+            td(num(o.sales), sNum) + td(num(o.net), sNum) + td(num(o.ad), sNum) + td(num(o.promo), sNum) +
+            td(pct(o.acos), 'text-align:right;') + td(pct(o.acoas), 'text-align:right;' + acoasStyle(o.acoas)) +
+            td(pct(o.adPromoPct), 'text-align:right;' + adpStyle(o.adPromoPct)) +
+            td(num(o.ordProfit), sNum + profStyle(o.ordProfit)) + td(pct(o.ordMargin), 'text-align:right;' + profStyle(o.ordMargin)) + '</tr>';
+        });
+        bodyHtml += '</table>';
       } else {
         tabLabel = 'SKU明细';
         const list = getFilteredSkus();
-        lines.push(['状态','所属板块','店铺','一级类目','运营人员','SKU','品名','销量','销售额($)','净销售额($)','促销折扣($)','广告花费($)','ACOS','ACoAS','推广费占比(含折扣)','订单毛利($)','退货率'].map(esc).join(','));
-        list.forEach(x => lines.push([stCN[x.status] || '正常', x.dept, x.store, x.cat, x.owner, x.sku, x.name, x.qty, num(x.sales), num(x.net), num(x.promo), num(x.ad), pct(x.acos), pct(x.acoas), pct(x.adPromoPct), num(x.ordProfit), pct(x.retRate)].map(esc).join(',')));
+        bodyHtml += `<table>${thRow(['状态','所属板块','店铺','一级类目','运营人员','SKU','品名','销量','销售额($)','净销售额($)','促销折扣($)','广告花费($)','ACOS','ACoAS','推广费占比(含折扣)','订单毛利($)','退货率'])}`;
+        list.forEach(x => {
+          bodyHtml += '<tr>' +
+            td(stCN[x.status] || '正常', 'text-align:center;' + stStyle(x.status)) +
+            td(x.dept) + td(x.store) + td(x.cat) + td(x.owner, 'font-weight:bold;') +
+            td(x.sku, sText) + td(x.name, sText) + td(x.qty, sInt) +
+            td(num(x.sales), sNum) + td(num(x.net), sNum) + td(num(x.promo), sNum) + td(num(x.ad), sNum) +
+            td(pct(x.acos), 'text-align:right;' + (x.acos >= 990 ? sRed : '')) +
+            td(pct(x.acoas), 'text-align:right;' + acoasStyle(x.acoas)) +
+            td(pct(x.adPromoPct), 'text-align:right;' + adpStyle(x.adPromoPct)) +
+            td(num(x.ordProfit), sNum + profStyle(x.ordProfit)) +
+            td(pct(x.retRate), 'text-align:right;' + retStyle(x.retRate)) + '</tr>';
+        });
+        bodyHtml += '</table>';
       }
 
-      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>body{font-family:"Microsoft YaHei",sans-serif;font-size:12px;}table{border-collapse:collapse;}</style></head><body>${bodyHtml}</body></html>`;
+      const blob = new Blob(['\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `推广费_${tabLabel}_${scopeLabel}_${DATA.id}.csv`;
+      a.download = `推广费_${tabLabel}_${scopeLabel}_${DATA.id}.xls`;
       a.click();
     }
 
