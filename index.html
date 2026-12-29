@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>海纳跨境 · 亚马逊推广费监控看板</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --card-alt: #f8fafc;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --warning: #b45309;
+      --warning-bg: #fef3c7;
+      --error: #b91c1c;
+      --error-bg: #fee2e2;
+      --dept5: #1d4ed8;
+      --dept5-bg: #dbeafe;
+      --dept3: #7c3aed;
+      --dept3-bg: #ede9fe;
+      --bar2: #0ea5e9;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-alt: #1e293b;
+      --border: #1f2937;
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-fg: #ffffff;
+      --success: #4ade80;
+      --success-bg: rgba(34, 197, 94, 0.15);
+      --warning: #fbbf24;
+      --warning-bg: rgba(245, 158, 11, 0.15);
+      --error: #f87171;
+      --error-bg: rgba(239, 68, 68, 0.16);
+      --dept5: #60a5fa;
+      --dept5-bg: rgba(59, 130, 246, 0.18);
+      --dept3: #c084fc;
+      --dept3-bg: rgba(168, 85, 247, 0.18);
+      --bar2: #38bdf8;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+    @media (min-width: 640px) { .wrap { padding: 24px; gap: 20px; } }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px;
+      padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    .title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+    h2 { margin: 0; font-size: 14px; font-weight: 600; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .seg { display: inline-flex; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
+    .seg button {
+      border: none; background: transparent; color: var(--fg); padding: 5px 11px; border-radius: 6px;
+      font-size: 12px; font-weight: 500; cursor: pointer; transition: 0.15s;
+    }
+    .seg button.active { background: var(--primary); color: var(--primary-fg); }
+    .ctrl-box {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px;
+      background: var(--card); border: 1px solid var(--border); font-size: 12px;
+    }
+    select, input[type="text"] {
+      background: var(--card); color: var(--fg); border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 10px; font-size: 12px; outline: none;
+    }
+    select:focus, input[type="text"]:focus { border-color: var(--primary); }
+    .btn {
+      display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 8px;
+      font-size: 12px; font-weight: 500; cursor: pointer; border: 1px solid var(--border);
+      background: var(--card); color: var(--fg); transition: 0.15s; white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--primary); }
+    .btn-primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    .btn-primary:hover { opacity: 0.92; }
+
+    /* KPI Grid */
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (min-width: 768px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (min-width: 1100px) { .kpi-grid { grid-template-columns: repeat(6, 1fr); } }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-card { padding: 14px; min-width: 0; }
+    .kpi-val { font-size: 20px; font-weight: 700; margin: 4px 0; }
+    .kpi-sub { font-size: 12px; color: var(--muted); line-height: 1.45; white-space: normal; word-break: break-word; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+    .tab-btn {
+      padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--card); color: var(--fg);
+      cursor: pointer; white-space: nowrap; transition: 0.15s;
+    }
+    .tab-btn.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 960px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+    .panel-pad { padding: 16px; }
+    .panel-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .hidden { display: none !important; }
+
+    /* Badges */
+    .badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 5px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .b-red { background: var(--error-bg); color: var(--error); }
+    .b-amber { background: var(--warning-bg); color: var(--warning); }
+    .b-green { background: var(--success-bg); color: var(--success); }
+    .b-muted { background: var(--card-alt); color: var(--muted); }
+    .b-d5 { background: var(--dept5-bg); color: var(--dept5); }
+    .b-d3 { background: var(--dept3-bg); color: var(--dept3); }
+    .txt-ok { color: var(--success); font-weight: 600; }
+    .txt-bad { color: var(--error); font-weight: 600; }
+    .txt-warn { color: var(--warning); font-weight: 600; }
+
+    /* Bars */
+    .bar-list { display: flex; flex-direction: column; gap: 10px; }
+    .bar-item { cursor: pointer; }
+    .bar-item:hover .bar-name { color: var(--primary); }
+    .bar-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; margin-bottom: 4px; }
+    .bar-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-track { position: relative; height: 10px; border-radius: 99px; background: var(--card-alt); overflow: hidden; }
+    .bar-fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 99px; transition: width 0.3s ease; }
+    .bar-line { position: absolute; top: 0; bottom: 0; border-left: 1.5px dashed var(--error); }
+
+    /* Dept compare mini grid */
+    .mini-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+    .mini-box { background: var(--card-alt); padding: 10px; border-radius: 8px; }
+    .mini-val { font-size: 15px; font-weight: 700; margin-top: 2px; }
+
+    /* Tables */
+    .tbl-head {
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .tbl-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+    th {
+      padding: 9px 9px; font-weight: 600; color: var(--muted);
+      border-bottom: 1px solid var(--border); white-space: nowrap; background: var(--card-alt);
+    }
+    td { padding: 9px 9px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tbody tr:hover { background: var(--card-alt); }
+    tbody tr.clickable { cursor: pointer; }
+    .r { text-align: right; }
+    .nw { white-space: nowrap; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    /* Filters */
+    .filter-box { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill {
+      padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 500;
+      border: 1px solid var(--border); background: var(--card); color: var(--fg); cursor: pointer;
+    }
+    .pill.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    .filter-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    @media (min-width: 640px) { .filter-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (min-width: 1024px) { .filter-grid { grid-template-columns: 1.4fr 1fr 1fr 1fr 1fr auto; } }
+    .filter-sum { padding-top: 8px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; }
+
+    footer { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding-bottom: 16px; }
+    .loading { text-align: center; padding: 60px 20px; color: var(--muted); font-size: 14px; }
+    .lock-wrap {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .lock-card {
+      width: 100%; max-width: 380px; padding: 28px 24px; border-radius: 14px;
+      background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .lock-input {
+      width: 100%; padding: 10px 12px; border-radius: 8px; font-size: 14px;
+      background: var(--bg); color: var(--fg); border: 1px solid var(--border); outline: none;
+    }
+    .lock-input:focus { border-color: var(--primary); }
+  </style>
+</head>
+<body>
+  <!-- Lock Screen -->
+  <div id="lockScreen" class="lock-wrap">
+    <div class="lock-card">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="display:inline-block;width:4px;height:20px;border-radius:3px;background:var(--primary);"></span>
+        <strong style="font-size:16px;">海纳跨境 · 亚马逊推广费监控看板</strong>
+      </div>
+      <div class="muted">内部数据已采用 AES-256 加密，请输入访问口令解锁查看</div>
+      <input id="passInput" type="password" class="lock-input" placeholder="请输入访问口令" onkeydown="if(event.key==='Enter') unlockDashboard()" autofocus />
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;">
+        <input id="rememberPass" type="checkbox" checked style="accent-color:var(--primary);" />
+        本设备记住口令（下次免输入）
+      </label>
+      <div id="lockErr" class="txt-bad hidden" style="font-size:12px;"></div>
+      <button id="unlockBtn" class="btn btn-primary" style="justify-content:center;padding:9px 12px;font-size:13px;" onclick="unlockDashboard()">解锁查看</button>
+    </div>
+  </div>
+
+  <div id="mainApp" class="wrap hidden">
+    <!-- Header -->
+    <div class="header">
+      <div>
+        <div class="title-row">
+          <span style="display:inline-block;width:4px;height:20px;border-radius:3px;background:var(--primary);"></span>
+          <h1>海纳跨境 · 亚马逊推广费监控看板</h1>
+          <select id="periodSelect" onchange="loadPeriod(this.value)" title="切换数据期数"></select>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="seg">
+          <button data-scope="ALL" onclick="setDeptScope('ALL')" class="scope-btn active">全部板块</button>
+          <button data-scope="海纳五部" onclick="setDeptScope('海纳五部')" class="scope-btn">海纳五部</button>
+          <button data-scope="海纳三部" onclick="setDeptScope('海纳三部')" class="scope-btn">海纳三部</button>
+        </div>
+
+        <div class="ctrl-box">
+          <span class="muted">ACoAS 警戒线</span>
+          <input id="thresholdSlider" type="range" min="8" max="25" step="1" value="15" style="width:72px;accent-color:var(--primary);cursor:pointer;" />
+          <span id="thresholdVal" class="mono txt-bad">15%</span>
+        </div>
+
+        <button class="btn btn-primary" onclick="copyBrief()"><span id="copyBriefText">复制同步简报</span></button>
+        <button class="btn" onclick="exportCSV()">导出 CSV</button>
+        <button class="btn" onclick="toggleTheme()" title="切换浅色/深色">🌓</button>
+        <button class="btn" onclick="lockDashboard()" title="锁定看板">🔒 锁定</button>
+      </div>
+    </div>
+
+    <div id="loadingBox" class="loading">正在解密并加载最新一期推广费数据...</div>
+
+    <div id="appBody" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+      <!-- KPIs -->
+      <div id="kpiGrid" class="kpi-grid"></div>
+
+      <!-- 4-Dimension Tabs -->
+      <div class="tabs">
+        <button data-tab="dept" onclick="switchTab('dept')" class="tab-btn active">1. 到板块（海纳三部 / 五部）</button>
+        <button data-tab="cat" onclick="switchTab('cat')" class="tab-btn">2. 到板块内类目</button>
+        <button data-tab="owner" onclick="switchTab('owner')" class="tab-btn">3. 到运营人员</button>
+        <button data-tab="sku" onclick="switchTab('sku')" class="tab-btn" id="skuTabLabel">4. 到 SKU 明细</button>
+      </div>
+
+      <!-- TAB 1: 到板块 -->
+      <section id="panel-dept" style="display:flex;flex-direction:column;gap:14px;">
+        <div id="deptCompareCards" class="grid-2"></div>
+        <div class="card">
+          <div class="tbl-head">
+            <h2>各板块下属店铺 ACoAS 明细</h2>
+            <span class="muted">点击店铺行下钻查看对应 SKU</span>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>所属板块</th><th>店铺名称</th><th class="r">销量</th><th class="r">销售额</th><th class="r">促销折扣</th>
+                  <th class="r">广告花费</th><th class="r">ACOS</th><th class="r">ACoAS</th><th class="r">推广费占比(含折扣)</th>
+                  <th class="r">订单毛利</th><th class="r">退货率</th><th class="r">环比</th>
+                </tr>
+              </thead>
+              <tbody id="deptStoreTable" class="tabular"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: 到板块内类目 -->
+      <section id="panel-cat" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="grid-2">
+          <div class="card panel-pad">
+            <div class="panel-hdr"><h2>板块内类目 ACoAS vs 推广费占比(含折扣)</h2><span class="muted">虚线=警戒线 · 点击下钻</span></div>
+            <div id="catAcoasChart" class="bar-list"></div>
+          </div>
+          <div class="card panel-pad">
+            <div class="panel-hdr"><h2>板块内类目销售额与订单毛利</h2><span class="muted">绿=盈利 · 红=亏损</span></div>
+            <div id="catProfitChart" class="bar-list"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="tbl-head"><h2>板块内类目明细表</h2><span class="muted">点击类目行下钻该类目 SKU</span></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>板块</th><th>一级类目</th><th class="r">活跃SKU</th><th class="r">销售额</th><th class="r">广告花费</th>
+                  <th class="r">促销折扣</th><th class="r">ACOS</th><th class="r">ACoAS</th><th class="r">推广费占比(含折扣)</th>
+                  <th class="r">订单毛利</th><th class="r">毛利率</th>
+                </tr>
+              </thead>
+              <tbody id="catTableBody" class="tabular"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: 到运营人员 -->
+      <section id="panel-owner" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="grid-2">
+          <div class="card panel-pad">
+            <div class="panel-hdr"><h2>各运营人员 ACoAS 控制表现</h2><span class="muted">点击人员下钻其名下 SKU</span></div>
+            <div id="ownerAcoasChart" class="bar-list"></div>
+          </div>
+          <div class="card panel-pad">
+            <div class="panel-hdr"><h2>各运营人员销售额与毛利贡献</h2><span class="muted">含各板块「未分配」SKU</span></div>
+            <div id="ownerProfitChart" class="bar-list"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="tbl-head"><h2>运营人员推广费与绩效明细</h2><span class="muted">点击人员行下钻并可复制个人同步简报</span></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>板块</th><th>运营人员</th><th class="r">活跃SKU</th><th class="r">销售额</th><th class="r">广告花费</th>
+                  <th class="r">促销折扣</th><th class="r">ACOS</th><th class="r">ACoAS</th><th class="r">推广费占比(含折扣)</th>
+                  <th class="r">订单毛利</th><th class="r">毛利率</th>
+                </tr>
+              </thead>
+              <tbody id="ownerTableBody" class="tabular"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: 到 SKU 明细 -->
+      <section id="panel-sku" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card filter-box">
+          <div class="pill-row">
+            <button onclick="setStatusFilter('all')" data-st="all" class="st-pill pill active">全部活跃SKU</button>
+            <button onclick="setStatusFilter('danger')" data-st="danger" class="st-pill pill">🔴 红色高危</button>
+            <button onclick="setStatusFilter('warn')" data-st="warn" class="st-pill pill">🟠 橙色关注</button>
+            <button onclick="setStatusFilter('star')" data-st="star" class="st-pill pill">🟢 标杆爆款</button>
+            <button onclick="setStatusFilter('unassigned')" data-st="unassigned" class="st-pill pill">⚠️ 未分配人员</button>
+          </div>
+          <div class="filter-grid">
+            <input id="skuSearch" type="text" placeholder="搜索 SKU / 品名..." oninput="renderSkuTable()" />
+            <select id="filterStore" onchange="renderSkuTable()"><option value="">全部店铺</option></select>
+            <select id="filterCat" onchange="renderSkuTable()"><option value="">全部类目</option></select>
+            <select id="filterOwner" onchange="renderSkuTable()"><option value="">全部运营人员</option></select>
+            <select id="sortSku" onchange="renderSkuTable()">
+              <option value="ad_desc">按广告花费 ↓</option>
+              <option value="acoas_desc">按 ACoAS ↓</option>
+              <option value="profit_asc">按亏损最重 ↑</option>
+              <option value="sales_desc">按销售额 ↓</option>
+            </select>
+            <button class="btn" onclick="resetSkuFilters()">重置</button>
+          </div>
+          <div id="skuFilterSummary" class="filter-sum"></div>
+        </div>
+
+        <div class="card">
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>状态</th><th>SKU / 品名</th><th>板块 / 店铺</th><th>类目</th><th>运营人员</th>
+                  <th class="r">销售额</th><th class="r">促销折扣</th><th class="r">广告花费</th>
+                  <th class="r">ACOS</th><th class="r">ACoAS</th><th class="r">推广费占比(含折扣)</th><th class="r">订单毛利</th><th class="r">退货率</th>
+                </tr>
+              </thead>
+              <tbody id="skuTableBody" class="tabular"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <span>板块归属：海纳五部（禾冉/麒越/朝彻/凌云/曜之熠）｜海纳三部（燊焕/燊烈/燊茂）｜支持 URL 参数直达，如 <code>?dept=海纳三部</code></span>
+        <span id="footerMeta"></span>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    let PERIODS = [];
+    let DATA = null;
+    let deptScope = 'ALL';
+    let currentTab = 'dept';
+    let threshold = 15;
+    let statusFilter = 'all';
+
+    const fmtUSD = (v, sign = false) => {
+      const abs = Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 0 });
+      if (v < 0) return `-$${abs}`;
+      return sign && v > 0 ? `+$${abs}` : `$${abs}`;
+    };
+    const fmtPct = v => v >= 990 ? '零出单' : `${v.toFixed(1)}%`;
+    const deptTag = d => `<span class="badge ${d === '海纳五部' ? 'b-d5' : 'b-d3'}">${d}</span>`;
+    const acoasBadge = v => {
+      if (v >= 990) return `<span class="badge b-red">零出单</span>`;
+      if (v >= threshold) return `<span class="badge b-red">${v.toFixed(1)}%</span>`;
+      if (v >= threshold * 0.75) return `<span class="badge b-amber">${v.toFixed(1)}%</span>`;
+      return `<span class="badge b-green">${v.toFixed(1)}%</span>`;
+    };
+    const profitHtml = v => `<span class="${v >= 0 ? 'txt-ok' : 'txt-bad'}">${fmtUSD(v, true)}</span>`;
+    const inScope = x => deptScope === 'ALL' || x.dept === deptScope;
+
+    function toggleTheme() {
+      const root = document.documentElement;
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      localStorage.setItem('acoas_theme', next);
+    }
+    if (localStorage.getItem('acoas_theme')) {
+      document.documentElement.setAttribute('data-theme', localStorage.getItem('acoas_theme'));
+    }
+
+    let ACTIVE_PASS = '';
+
+    function b64ToBytes(b64) {
+      const bin = atob(b64);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return arr;
+    }
+
+    async function decryptPayload(encObj, passcode) {
+      const enc = new TextEncoder();
+      const baseKey = await crypto.subtle.importKey('raw', enc.encode(passcode), 'PBKDF2', false, ['deriveKey']);
+      const aesKey = await crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: b64ToBytes(encObj.s), iterations: 100000, hash: 'SHA-256' },
+        baseKey,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['decrypt']
+      );
+      const plainBuf = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: b64ToBytes(encObj.iv) },
+        aesKey,
+        b64ToBytes(encObj.ct)
+      );
+      return JSON.parse(new TextDecoder().decode(plainBuf));
+    }
+
+    async function tryUnlock(passcode, saveToLocal) {
+      if (!PERIODS.length) {
+        const res = await fetch(`data/periods.json?v=${Date.now()}`);
+        PERIODS = await res.json();
+        const sel = document.getElementById('periodSelect');
+        sel.innerHTML = PERIODS.map(p => `<option value="${p.id}">${p.label}</option>`).join('');
+      }
+      const p = PERIODS[0];
+      const res = await fetch(`${p.file}?v=${Date.now()}`);
+      const raw = await res.json();
+      const decrypted = raw.ct ? await decryptPayload(raw, passcode) : raw;
+      ACTIVE_PASS = passcode;
+      sessionStorage.setItem('acoas_pass', passcode);
+      if (saveToLocal) localStorage.setItem('acoas_pass', passcode);
+      document.getElementById('lockScreen').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      applyPeriodData(decrypted);
+    }
+
+    async function unlockDashboard() {
+      const input = document.getElementById('passInput');
+      const errEl = document.getElementById('lockErr');
+      const btn = document.getElementById('unlockBtn');
+      const pass = input.value.trim();
+      if (!pass) {
+        errEl.textContent = '请输入访问口令';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = '正在解密...';
+      try {
+        await tryUnlock(pass, document.getElementById('rememberPass').checked);
+      } catch (e) {
+        errEl.textContent = '访问口令错误，请重新输入';
+        errEl.classList.remove('hidden');
+        input.select();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '解锁查看';
+      }
+    }
+
+    function lockDashboard() {
+      ACTIVE_PASS = '';
+      DATA = null;
+      sessionStorage.removeItem('acoas_pass');
+      localStorage.removeItem('acoas_pass');
+      document.getElementById('mainApp').classList.add('hidden');
+      document.getElementById('lockScreen').classList.remove('hidden');
+      document.getElementById('passInput').value = '';
+      document.getElementById('passInput').focus();
+    }
+
+    function applyPeriodData(d) {
+      DATA = d;
+      document.getElementById('loadingBox').classList.add('hidden');
+      document.getElementById('appBody').classList.remove('hidden');
+      document.getElementById('skuTabLabel').textContent = `4. 到 SKU 明细 (${DATA.skus.length})`;
+      document.getElementById('footerMeta').textContent = `统计周期：${DATA.period} ｜ 更新日期：${DATA.updatedAt}`;
+      setDeptScope(deptScope);
+    }
+
+    async function init() {
+      const params = new URLSearchParams(location.search);
+      const urlDept = params.get('dept');
+      if (urlDept === '海纳五部' || urlDept === '海纳三部') deptScope = urlDept;
+
+      const saved = sessionStorage.getItem('acoas_pass') || localStorage.getItem('acoas_pass');
+      if (saved) {
+        try {
+          await tryUnlock(saved, false);
+          return;
+        } catch (e) {
+          sessionStorage.removeItem('acoas_pass');
+          localStorage.removeItem('acoas_pass');
+        }
+      }
+    }
+
+    async function loadPeriod(id) {
+      const p = PERIODS.find(x => x.id === id) || PERIODS[0];
+      const res = await fetch(`${p.file}?v=${Date.now()}`);
+      const raw = await res.json();
+      const decrypted = raw.ct ? await decryptPayload(raw, ACTIVE_PASS) : raw;
+      applyPeriodData(decrypted);
+    }
+
+    function getScopeSummary() {
+      const ds = deptScope === 'ALL' ? DATA.depts : DATA.depts.filter(d => d.name === deptScope);
+      const sum = k => ds.reduce((a, b) => a + (b[k] || 0), 0);
+      const sales = sum('sales'), net = sum('net'), promo = sum('promo'), ad = sum('ad'), adsales = sum('adsales');
+      const ordProfit = sum('ordProfit'), setProfit = sum('setProfit');
+      return {
+        sales, net, promo, ad, adsales, ordProfit, setProfit,
+        unassignedCnt: sum('unassignedCnt'), unassignedAd: sum('unassignedAd'), unassignedLoss: sum('unassignedLoss'),
+        acoas: net > 0 ? ad / net * 100 : 0,
+        tacos: sales > 0 ? ad / sales * 100 : 0,
+        acos: adsales > 0 ? ad / adsales * 100 : 0,
+        adPromo: sales > 0 ? (ad + promo) / sales * 100 : 0,
+        ordMargin: sales > 0 ? ordProfit / sales * 100 : 0
+      };
+    }
+
+    function renderKPIs() {
+      const s = getScopeSummary();
+      const scopeName = deptScope === 'ALL' ? '全盘' : deptScope;
+      const cards = [
+        { label: `${scopeName}销售额`, val: fmtUSD(s.sales), sub: `净销售额 ${fmtUSD(s.net)}`, cls: '' },
+        { label: `${scopeName}广告花费`, val: fmtUSD(s.ad), sub: `促销折扣 ${fmtUSD(s.promo)}`, cls: '' },
+        { label: `${scopeName} ACoAS`, val: `${s.acoas.toFixed(2)}%`, sub: `TACOS ${s.tacos.toFixed(2)}%<br>ACOS ${s.acos.toFixed(1)}%`, cls: s.acoas >= threshold ? 'txt-bad' : 'txt-ok' },
+        { label: '推广费占比(含折扣)', val: `${s.adPromo.toFixed(2)}%`, sub: '(广告+促销) ÷ 销售额', cls: s.adPromo >= threshold + 3 ? 'txt-bad' : 'txt-warn' },
+        { label: '订单毛利润', val: fmtUSD(s.ordProfit, true), sub: `毛利率 ${s.ordMargin.toFixed(1)}%<br>结算毛利 ${fmtUSD(s.setProfit, true)}`, cls: s.ordProfit >= 0 ? 'txt-ok' : 'txt-bad' },
+        { label: '未分配 SKU 告警', val: `${s.unassignedCnt} 个`, sub: `广告 ${fmtUSD(s.unassignedAd)}<br>点击查看明细 →`, cls: s.unassignedCnt > 0 ? 'txt-bad' : 'txt-ok', click: 'jumpUnassigned()' }
+      ];
+      document.getElementById('kpiGrid').innerHTML = cards.map(c => `
+        <div ${c.click ? `onclick="${c.click}" style="cursor:pointer;"` : ''} class="card kpi-card">
+          <div class="muted">${c.label}</div>
+          <div class="kpi-val tabular ${c.cls}">${c.val}</div>
+          <div class="kpi-sub">${c.sub}</div>
+        </div>
+      `).join('');
+    }
+    function jumpUnassigned() {
+      resetSkuFilters();
+      setStatusFilter('unassigned');
+      switchTab('sku');
+    }
+
+    function renderDeptPanel() {
+      const ds = deptScope === 'ALL' ? DATA.depts : DATA.depts.filter(d => d.name === deptScope);
+      document.getElementById('deptCompareCards').innerHTML = ds.map(d => {
+        const isRisk = d.acoas >= threshold || d.ordProfit < 0;
+        const barW = Math.min(d.acoas / 25 * 100, 100);
+        const lineW = Math.min(threshold / 25 * 100, 100);
+        return `
+          <div class="card panel-pad">
+            <div class="panel-hdr" style="margin-bottom:4px;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                ${deptTag(d.name)}
+                <strong style="font-size:15px;">${d.name}</strong>
+                <span class="muted">${d.stores}店 · ${d.skus}活跃SKU</span>
+              </div>
+              <button class="btn" onclick="enterDept('${d.name}')">看板块内类目 →</button>
+            </div>
+            <div class="mini-grid tabular">
+              <div class="mini-box"><div class="muted">销售额</div><div class="mini-val">${fmtUSD(d.sales)}</div></div>
+              <div class="mini-box"><div class="muted">广告 / ACoAS</div><div class="mini-val ${d.acoas >= threshold ? 'txt-bad' : 'txt-ok'}">${fmtUSD(d.ad)} · ${d.acoas.toFixed(1)}%</div></div>
+              <div class="mini-box"><div class="muted">订单毛利</div><div class="mini-val ${d.ordProfit >= 0 ? 'txt-ok' : 'txt-bad'}">${fmtUSD(d.ordProfit, true)}</div></div>
+            </div>
+            <div class="bar-top muted tabular">
+              <span>ACoAS ${d.acoas.toFixed(2)}% ｜ 推广费占比(含折扣) ${d.adPromoPct.toFixed(2)}% ｜ 退货率 ${d.retRate.toFixed(1)}%</span>
+              <span>未分配 ${d.unassignedCnt} SKU</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${barW}%;background:${isRisk ? 'var(--error)' : 'var(--primary)'}"></div>
+              <div class="bar-line" style="left:${lineW}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('deptStoreTable').innerHTML = DATA.stores.filter(inScope).map(s => `
+        <tr class="clickable" onclick="drillStore('${s.dept}','${s.name}')">
+          <td class="nw">${deptTag(s.dept)}</td>
+          <td class="nw" style="font-weight:600;">${s.name}</td>
+          <td class="r">${s.qty}</td>
+          <td class="r">${fmtUSD(s.sales)}</td>
+          <td class="r muted">${fmtUSD(s.promo)}</td>
+          <td class="r" style="font-weight:600;">${fmtUSD(s.ad)}</td>
+          <td class="r muted">${s.acos.toFixed(1)}%</td>
+          <td class="r">${acoasBadge(s.acoas)}</td>
+          <td class="r ${s.adPromoPct >= threshold + 3 ? 'txt-bad' : 'muted'}">${s.adPromoPct.toFixed(1)}%</td>
+          <td class="r">${profitHtml(s.ordProfit)}</td>
+          <td class="r ${s.retRate >= 12 ? 'txt-bad' : 'muted'}">${s.retRate.toFixed(1)}%</td>
+          <td class="r ${s.mom >= 0 ? 'txt-ok' : 'muted'}">${s.mom > 0 ? '+' : ''}${s.mom.toFixed(1)}%</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderBars(elId, items, mode, fn) {
+      const el = document.getElementById(elId);
+      if (mode === 'acoas') {
+        const maxVal = Math.max(55, ...items.map(i => Math.min(i.adPromoPct, 70)));
+        const linePct = Math.min(threshold / maxVal * 100, 100);
+        el.innerHTML = items.map(i => {
+          const w1 = Math.min(i.acoas / maxVal * 100, 100);
+          const w2 = Math.min(i.adPromoPct / maxVal * 100, 100);
+          const c = i.acoas >= threshold ? 'var(--error)' : (i.acoas >= threshold * 0.75 ? 'var(--warning)' : 'var(--primary)');
+          const pre = deptScope === 'ALL' ? `<span class="muted">[${i.dept.slice(2)}]</span> ` : '';
+          return `
+            <div class="bar-item" onclick="${fn}('${i.dept}','${i.name}')">
+              <div class="bar-top">
+                <span class="bar-name">${pre}${i.name}</span>
+                <span class="tabular nw muted">ACoAS <strong style="color:${c}">${i.acoas.toFixed(1)}%</strong> / 含折扣 ${i.adPromoPct.toFixed(1)}%</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" style="width:${w2}%;background:${c};opacity:0.22"></div>
+                <div class="bar-fill" style="width:${w1}%;background:${c}"></div>
+                <div class="bar-line" style="left:${linePct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        const maxS = Math.max(...items.map(i => i.sales), 1);
+        el.innerHTML = items.map(i => {
+          const w = Math.max(i.sales / maxS * 100, 2);
+          const pre = deptScope === 'ALL' ? `<span class="muted">[${i.dept.slice(2)}]</span> ` : '';
+          return `
+            <div class="bar-item" onclick="${fn}('${i.dept}','${i.name}')">
+              <div class="bar-top">
+                <span class="bar-name">${pre}${i.name}</span>
+                <span class="tabular nw"><span class="muted">${fmtUSD(i.sales)}</span> &nbsp;${profitHtml(i.ordProfit)}</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:${w}%;background:var(--bar2)"></div></div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderCatPanel() {
+      const list = DATA.categories.filter(inScope).sort((a, b) => b.sales - a.sales);
+      renderBars('catAcoasChart', list, 'acoas', 'drillCat');
+      renderBars('catProfitChart', list, 'profit', 'drillCat');
+      document.getElementById('catTableBody').innerHTML = list.map(c => `
+        <tr class="clickable" onclick="drillCat('${c.dept}','${c.name}')">
+          <td class="nw">${deptTag(c.dept)}</td>
+          <td class="nw" style="font-weight:600;">${c.name}</td>
+          <td class="r muted">${c.cnt}</td>
+          <td class="r">${fmtUSD(c.sales)}</td>
+          <td class="r" style="font-weight:600;">${fmtUSD(c.ad)}</td>
+          <td class="r muted">${fmtUSD(c.promo)}</td>
+          <td class="r muted">${c.acos.toFixed(1)}%</td>
+          <td class="r">${acoasBadge(c.acoas)}</td>
+          <td class="r ${c.adPromoPct >= threshold + 3 ? 'txt-bad' : 'muted'}">${c.adPromoPct.toFixed(1)}%</td>
+          <td class="r">${profitHtml(c.ordProfit)}</td>
+          <td class="r ${c.ordMargin >= 0 ? 'txt-ok' : 'txt-bad'}">${c.ordMargin.toFixed(1)}%</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderOwnerPanel() {
+      const list = DATA.owners.filter(inScope).sort((a, b) => b.sales - a.sales);
+      renderBars('ownerAcoasChart', list, 'acoas', 'drillOwner');
+      renderBars('ownerProfitChart', list, 'profit', 'drillOwner');
+      document.getElementById('ownerTableBody').innerHTML = list.map(o => `
+        <tr class="clickable" onclick="drillOwner('${o.dept}','${o.name}')">
+          <td class="nw">${deptTag(o.dept)}</td>
+          <td class="nw ${o.name === '未分配' ? 'txt-bad' : ''}" style="font-weight:600;">${o.name === '未分配' ? '⚠️ 未分配' : o.name}</td>
+          <td class="r muted">${o.cnt}</td>
+          <td class="r">${fmtUSD(o.sales)}</td>
+          <td class="r" style="font-weight:600;">${fmtUSD(o.ad)}</td>
+          <td class="r muted">${fmtUSD(o.promo)}</td>
+          <td class="r muted">${o.acos.toFixed(1)}%</td>
+          <td class="r">${acoasBadge(o.acoas)}</td>
+          <td class="r ${o.adPromoPct >= threshold + 3 ? 'txt-bad' : 'muted'}">${o.adPromoPct.toFixed(1)}%</td>
+          <td class="r">${profitHtml(o.ordProfit)}</td>
+          <td class="r ${o.ordMargin >= 0 ? 'txt-ok' : 'txt-bad'}">${o.ordMargin.toFixed(1)}%</td>
+        </tr>
+      `).join('');
+    }
+
+    function refreshSkuSelects() {
+      const scoped = DATA.skus.filter(inScope);
+      const fill = (id, label, vals) => {
+        const sel = document.getElementById(id);
+        const cur = sel.value;
+        sel.innerHTML = `<option value="">${label}</option>` + vals.map(v => `<option value="${v}">${v}</option>`).join('');
+        if (vals.includes(cur)) sel.value = cur;
+      };
+      fill('filterStore', '全部店铺', [...new Set(scoped.map(x => x.store))]);
+      fill('filterCat', '全部类目', [...new Set(scoped.map(x => x.cat))]);
+      fill('filterOwner', '全部运营人员', [...new Set(scoped.map(x => x.owner))]);
+    }
+
+    function getFilteredSkus() {
+      const q = document.getElementById('skuSearch').value.trim().toLowerCase();
+      const st = document.getElementById('filterStore').value;
+      const ct = document.getElementById('filterCat').value;
+      const ow = document.getElementById('filterOwner').value;
+      const sort = document.getElementById('sortSku').value;
+
+      let list = DATA.skus.filter(x => {
+        if (!inScope(x)) return false;
+        if (statusFilter === 'unassigned' && x.owner !== '未分配') return false;
+        if (['danger', 'warn', 'star'].includes(statusFilter) && x.status !== statusFilter) return false;
+        if (st && x.store !== st) return false;
+        if (ct && x.cat !== ct) return false;
+        if (ow && x.owner !== ow) return false;
+        if (q && !(x.sku.toLowerCase().includes(q) || x.name.toLowerCase().includes(q))) return false;
+        return true;
+      });
+      list.sort((a, b) => {
+        if (sort === 'ad_desc') return b.ad - a.ad;
+        if (sort === 'acoas_desc') return b.acoas - a.acoas;
+        if (sort === 'profit_asc') return a.ordProfit - b.ordProfit;
+        return b.sales - a.sales;
+      });
+      return list;
+    }
+
+    function renderSkuTable() {
+      const list = getFilteredSkus();
+      const sS = list.reduce((a, b) => a + b.sales, 0);
+      const sN = list.reduce((a, b) => a + b.net, 0);
+      const sA = list.reduce((a, b) => a + b.ad, 0);
+      const sP = list.reduce((a, b) => a + b.ordProfit, 0);
+      const avg = sN > 0 ? (sA / sN * 100).toFixed(1) : '0.0';
+
+      document.getElementById('skuFilterSummary').innerHTML =
+        `<span>命中 <strong>${list.length}</strong> 个 SKU ｜ 销售额 <strong>${fmtUSD(sS)}</strong> ｜ 广告 <strong>${fmtUSD(sA)}</strong> ｜ 综合 ACoAS <strong>${avg}%</strong> ｜ 订单毛利 ${profitHtml(sP)}</span>`;
+
+      const stMap = {
+        danger: `<span class="badge b-red">🔴 高危</span>`,
+        warn: `<span class="badge b-amber">🟠 关注</span>`,
+        star: `<span class="badge b-green">🟢 标杆</span>`,
+        normal: `<span class="badge b-muted">正常</span>`
+      };
+
+      document.getElementById('skuTableBody').innerHTML = list.length ? list.map(x => `
+        <tr>
+          <td class="nw">${stMap[x.status]}</td>
+          <td><div class="mono" style="font-weight:600;">${x.sku}</div><div class="muted" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${x.name}">${x.name}</div></td>
+          <td class="nw"><div>${deptTag(x.dept)}</div><div class="muted" style="margin-top:2px;">${x.store}</div></td>
+          <td class="nw">${x.cat}</td>
+          <td class="nw ${x.owner === '未分配' ? 'txt-bad' : ''}">${x.owner}</td>
+          <td class="r">${fmtUSD(x.sales)}</td>
+          <td class="r muted">${fmtUSD(x.promo)}</td>
+          <td class="r" style="font-weight:600;">${fmtUSD(x.ad)}</td>
+          <td class="r muted">${fmtPct(x.acos)}</td>
+          <td class="r">${acoasBadge(x.acoas)}</td>
+          <td class="r ${x.adPromoPct >= threshold + 3 ? 'txt-bad' : 'muted'}">${fmtPct(x.adPromoPct)}</td>
+          <td class="r">${profitHtml(x.ordProfit)}</td>
+          <td class="r ${x.retRate >= 15 ? 'txt-bad' : 'muted'}">${x.retRate.toFixed(1)}%</td>
+        </tr>
+      `).join('') : `<tr><td colspan="13" style="text-align:center;padding:32px;" class="muted">无匹配 SKU</td></tr>`;
+    }
+
+    function setDeptScope(scope) {
+      deptScope = scope;
+      document.querySelectorAll('.scope-btn').forEach(b => b.classList.toggle('active', b.dataset.scope === scope));
+      refreshSkuSelects();
+      renderAll();
+    }
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      ['dept', 'cat', 'owner', 'sku'].forEach(t => document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab));
+    }
+    function setStatusFilter(st) {
+      statusFilter = st;
+      document.querySelectorAll('.st-pill').forEach(p => p.classList.toggle('active', p.dataset.st === st));
+      renderSkuTable();
+    }
+    function resetSkuFilters() {
+      document.getElementById('skuSearch').value = '';
+      document.getElementById('filterStore').value = '';
+      document.getElementById('filterCat').value = '';
+      document.getElementById('filterOwner').value = '';
+      document.getElementById('sortSku').value = 'ad_desc';
+      setStatusFilter('all');
+    }
+    function enterDept(d) { setDeptScope(d); switchTab('cat'); }
+    function drillStore(d, s) { setDeptScope(d); resetSkuFilters(); document.getElementById('filterStore').value = s; switchTab('sku'); renderSkuTable(); }
+    function drillCat(d, c) { setDeptScope(d); resetSkuFilters(); document.getElementById('filterCat').value = c; switchTab('sku'); renderSkuTable(); }
+    function drillOwner(d, o) { setDeptScope(d); resetSkuFilters(); document.getElementById('filterOwner').value = o; switchTab('sku'); renderSkuTable(); }
+
+    function copyBrief() {
+      const s = getScopeSummary();
+      const title = deptScope === 'ALL' ? '全公司（海纳五部+海纳三部）' : deptScope;
+      let text = `【亚马逊 ACoAS 推广费周度同步｜${title}｜${DATA.period}】\n` +
+        `看板链接：${location.origin}${location.pathname}${deptScope !== 'ALL' ? '?dept=' + encodeURIComponent(deptScope) : ''}\n` +
+        `汇总：销售额 ${fmtUSD(s.sales)}｜净销售额 ${fmtUSD(s.net)}｜广告 ${fmtUSD(s.ad)}｜ACoAS ${s.acoas.toFixed(2)}%｜推广费占比(含折扣) ${s.adPromo.toFixed(2)}%｜订单毛利 ${fmtUSD(s.ordProfit, true)}（${s.ordMargin.toFixed(1)}%）\n`;
+      if (currentTab === 'sku') {
+        const list = getFilteredSkus();
+        text += `\n当前筛选重点 SKU（共${list.length}个，展示前8）：\n` +
+          list.slice(0, 8).map(x => `- ${x.sku}（${x.name}｜${x.owner}）：销 ${fmtUSD(x.sales)} / 广 ${fmtUSD(x.ad)} / ACoAS ${fmtPct(x.acoas)} / 毛利 ${fmtUSD(x.ordProfit, true)}`).join('\n');
+      } else {
+        const topAlerts = DATA.skus.filter(x => inScope(x) && x.status === 'danger').slice(0, 6);
+        text += `\n高危告警 SKU（Top ${topAlerts.length}）：\n` +
+          topAlerts.map(x => `- ${x.sku}（${x.name}｜${x.owner}）：广 ${fmtUSD(x.ad)} / ACoAS ${fmtPct(x.acoas)} / 毛利 ${fmtUSD(x.ordProfit, true)}`).join('\n');
+      }
+      navigator.clipboard.writeText(text).then(() => {
+        const el = document.getElementById('copyBriefText');
+        el.textContent = '已复制 ✓';
+        setTimeout(() => el.textContent = '复制同步简报', 2000);
+      });
+    }
+
+    function exportCSV() {
+      const list = getFilteredSkus();
+      const hdr = ['所属板块','店铺','一级类目','运营人员','SKU','品名','状态','销量','销售额','净销售额','促销折扣','广告花费','ACOS(%)','ACoAS(%)','推广费占比(含折扣)(%)','订单毛利','退货率(%)'];
+      const rows = list.map(x => [x.dept, x.store, x.cat, x.owner, x.sku, `"${(x.name||'').replace(/"/g,'""')}"`, x.status, x.qty, x.sales, x.net, x.promo, x.ad, x.acos, x.acoas, x.adPromoPct, x.ordProfit, x.retRate].join(','));
+      const blob = new Blob(['\uFEFF' + hdr.join(',') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `ACoAS_${deptScope}_${DATA.id}.csv`;
+      a.click();
+    }
+
+    function renderAll() {
+      if (!DATA) return;
+      renderKPIs();
+      renderDeptPanel();
+      renderCatPanel();
+      renderOwnerPanel();
+      renderSkuTable();
+    }
+
+    document.getElementById('thresholdSlider').addEventListener('input', e => {
+      threshold = parseInt(e.target.value, 10);
+      document.getElementById('thresholdVal').textContent = `${threshold}%`;
+      renderAll();
+    });
+
+    init();
+  </script>
+</body>
+</html>
